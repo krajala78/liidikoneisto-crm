@@ -17,3 +17,6 @@ desktop.ini
 
 # Vanha HTML-versio (yksitiedostoinen prototyyppi)
 Liidikoneisto_CRM.html
+
+# Excel-tietomallit (sisältää liiketoimintadataa)
+Tietomalli_*.xlsx
