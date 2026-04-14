@@ -1,0 +1,19 @@
+# Tietokanta (ei viedä repoon)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Vanha HTML-versio (yksitiedostoinen prototyyppi)
+Liidikoneisto_CRM.html

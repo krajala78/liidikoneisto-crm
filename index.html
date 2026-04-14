@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Liidikoneisto CRM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.13.5/cdn.min.js" defer></script>
+<style>
+:root {
+  --blue:    #1e40af; --blue-l: #3b82f6; --blue-d: #1e3a8a;
+  --green:   #16a34a; --green-d: #15803d;
+  --red:     #dc2626; --red-d: #b91c1c;
+  --amber:   #d97706;
+  --bg:      #f1f5f9;
+  --card:    #ffffff;
+  --text:    #0f172a; --muted: #64748b;
+  --border:  #e2e8f0;
+  --sh:      0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+  --sh-md:   0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -1px rgba(0,0,0,.06);
+  --sh-lg:   0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -2px rgba(0,0,0,.05);
+  --r:       10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* HEADER */
+.hdr{background:linear-gradient(135deg,var(--blue-d),var(--blue));color:#fff;position:sticky;top:0;z-index:100;box-shadow:var(--sh-md)}
+.hdr-top{padding:12px 20px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hdr-top h1{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
+.hdr-top .hdr-stats{font-size:.72rem;opacity:.75;margin-top:2px}
+.hdr-actions{display:flex;gap:8px;flex-shrink:0}
+.nav-tabs{display:flex;border-top:1px solid rgba(255,255,255,.15)}
+.ntab{flex:1;padding:9px 4px;text-align:center;font-size:.78rem;font-weight:700;color:rgba(255,255,255,.65);cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;letter-spacing:.02em}
+.ntab.active{color:#fff;border-bottom-color:#38bdf8}
+.ntab:hover{color:#fff;background:rgba(255,255,255,.08)}
+
+/* LAYOUT */
+.main{max-width:1280px;margin:0 auto;padding:16px}
+@media(min-width:768px){.main{padding:22px}}
+
+/* STATS */
+.stats{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.sc{background:#fff;border-radius:var(--r);padding:10px 14px;box-shadow:var(--sh);flex:1;min-width:100px;border-left:4px solid var(--blue-l)}
+.sc .n{font-size:1.55rem;font-weight:800;color:var(--blue);line-height:1}
+.sc .l{font-size:.7rem;color:var(--muted);margin-top:2px;font-weight:600}
+.sc.green{border-left-color:var(--green)} .sc.green .n{color:var(--green)}
+.sc.amber{border-left-color:var(--amber)} .sc.amber .n{color:var(--amber)}
+
+/* TOOLBAR */
+.tb{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.sw{position:relative;flex:1;min-width:160px}
+.sw svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.si{width:100%;padding:8px 12px 8px 32px;border:1.5px solid var(--border);border-radius:8px;font-size:.875rem;background:#fff;outline:none;transition:border-color .2s}
+.si:focus{border-color:var(--blue-l)}
+.sf{padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.85rem;background:#fff;cursor:pointer;outline:none;color:var(--text);transition:border-color .2s}
+.sf:focus{border-color:var(--blue-l)}
+.btn{padding:8px 14px;border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn-p{background:var(--blue);color:#fff}.btn-p:hover{background:var(--blue-d)}
+.btn-g{background:var(--green);color:#fff}.btn-g:hover{background:var(--green-d)}
+.btn-r{background:var(--red);color:#fff;padding:4px 9px;font-size:.76rem}.btn-r:hover{background:var(--red-d)}
+.btn-o{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}.btn-o:hover{background:#eff6ff}
+.btn-ghost{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}.btn-ghost:hover{background:rgba(255,255,255,.25)}
+.btn-sm{padding:5px 10px;font-size:.76rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* TABLE */
+.tw{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:#f8fafc;padding:9px 12px;text-align:left;font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1.5px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{background:#f1f5f9}
+td{padding:10px 12px;font-size:.85rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+tr.cp{cursor:pointer}
+
+/* MOBILE CARDS */
+.cl{display:none;flex-direction:column;gap:9px}
+@media(max-width:767px){.tw{display:none}.cl{display:flex}}
+.lc{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:13px;cursor:pointer;border-left:4px solid var(--blue-l);transition:box-shadow .2s}
+.lc:hover{box-shadow:var(--sh-md)}
+.lc .ct{font-weight:700;font-size:.93rem;margin-bottom:3px}
+.lc .cs{font-size:.78rem;color:var(--muted);margin-bottom:7px}
+.lc .cm{display:flex;gap:7px;flex-wrap:wrap}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:700;white-space:nowrap}
+.bVuokraliidi{background:#dbeafe;color:#1e40af}
+.bVuokrattava{background:#d1fae5;color:#065f46}
+.bMyytava{background:#fef3c7;color:#92400e}
+.bOsto{background:#ede9fe;color:#5b21b6}
+.bKehitys{background:#fce7f3;color:#9d174d}
+.bValittaja{background:#dbeafe;color:#1e40af}
+.bKehittaja{background:#d1fae5;color:#065f46}
+.bRakennus{background:#fef3c7;color:#92400e}
+.bSijoittaja{background:#ede9fe;color:#5b21b6}
+.bAkt{background:#dcfce7;color:#166534}
+.bEi{background:#fee2e2;color:#991b1b}
+.bCnt{background:var(--blue);color:#fff;min-width:22px;text-align:center}
+.bAlloc{background:#e0f2fe;color:#0369a1}
+
+/* PAGINATION */
+.pg{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#fff;border-top:1px solid var(--border);font-size:.78rem;color:var(--muted)}
+.pgb{display:flex;gap:3px}
+.pbb{padding:3px 9px;border:1.5px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;font-size:.78rem;transition:all .15s}
+.pbb:hover{border-color:var(--blue-l);color:var(--blue)}
+.pbb.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pbb:disabled{opacity:.4;cursor:not-allowed}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:200;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+@media(min-width:640px){.mo{align-items:center}}
+.md{background:#fff;border-radius:16px 16px 0 0;width:100%;max-width:660px;max-height:92vh;overflow-y:auto;box-shadow:var(--sh-lg)}
+@media(min-width:640px){.md{border-radius:16px;max-height:88vh}}
+.mh{padding:16px 18px 12px;border-bottom:1px solid var(--border);position:sticky;top:0;background:#fff;z-index:1;display:flex;justify-content:space-between;align-items:flex-start}
+.mt{font-size:1.05rem;font-weight:800}
+.ms{font-size:.78rem;color:var(--muted);margin-top:2px}
+.mc{width:30px;height:30px;border-radius:50%;background:#f1f5f9;border:none;cursor:pointer;font-size:1rem;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:10px}
+.mc:hover{background:#e2e8f0}
+.mb{padding:18px}
+.msec{margin-bottom:18px}
+.msec h3{font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:9px}
+
+/* DETAIL GRID */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:400px){.dg{grid-template-columns:1fr}}
+.di{background:#f8fafc;border-radius:8px;padding:9px 11px}
+.di .dl{font-size:.68rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.di .dv{font-size:.88rem;font-weight:600;color:var(--text);word-break:break-word}
+.di.full{grid-column:1/-1}
+.di input,.di select,.di textarea{width:100%;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:.875rem;background:#fff;outline:none;font-family:inherit;transition:border-color .2s;margin-top:2px}
+.di input:focus,.di select:focus,.di textarea:focus{border-color:var(--blue-l)}
+
+/* ALLOC */
+.ai{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:#f8fafc;border-radius:8px;margin-bottom:7px;border:1px solid var(--border)}
+.ai-info .at{font-weight:700;font-size:.88rem}
+.ai-info .as{font-size:.76rem;color:var(--muted);margin-top:1px}
+.af{background:#f0f9ff;border:1.5px dashed #7dd3fc;border-radius:8px;padding:13px;margin-top:10px}
+.af label{font-size:.72rem;font-weight:700;color:var(--blue);display:block;margin-bottom:6px}
+.af select{width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.85rem;background:#fff;outline:none;margin-bottom:9px}
+.af select:focus{border-color:var(--blue-l)}
+.empty{text-align:center;padding:24px 12px;color:var(--muted)}
+.empty .ei{font-size:2.2rem;margin-bottom:8px}
+.empty p{font-size:.85rem}
+
+/* IMPORT/EXPORT PANEL */
+.iep{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:14px}
+.iep h3{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px}
+.iep-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.iep-row label{font-size:.82rem;font-weight:600;min-width:100px}
+.file-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;background:#f1f5f9;border:1.5px solid var(--border);border-radius:8px;font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s}
+.file-btn:hover{border-color:var(--blue-l);color:var(--blue)}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 20px;border-radius:30px;font-size:.85rem;font-weight:600;z-index:999;box-shadow:var(--sh-lg);white-space:nowrap;transition:opacity .3s}
+
+/* SORT ARROW */
+.sa{display:inline-block;margin-left:3px;font-size:.62rem}
+
+/* RESPONSIVE */
+@media(max-width:1000px){.hmd{display:none}}
+@media(max-width:780px){.hsm{display:none}}
+
+[x-cloak]{display:none!important}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#f1f5f9}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+</style>
+</head>
+<body x-data="app()" x-init="init()">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <h1>🏢 Liidikoneisto CRM</h1>
+      <div class="hdr-stats" x-text="'Liidit: '+liidit.length+'  ·  Kanavat: '+kanavat.length+'  ·  Allokoinnit: '+allokoinnit.length"></div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn btn-ghost btn-sm" @click="exportKaikki()" title="Vie kaikki Exceliin">⬇ Export</button>
+      <button class="btn btn-ghost btn-sm" @click="modal='importPanel'" title="Tuo Excel">⬆ Import</button>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <div class="ntab" :class="{active:view==='liidit'}"    @click="view='liidit';pg_l=1">📋 Liidit</div>
+    <div class="ntab" :class="{active:view==='kanavat'}"   @click="view='kanavat'">📡 Kanavat</div>
+    <div class="ntab" :class="{active:view==='allokoinnit'}" @click="view='allokoinnit'">🔗 Allokoinnit</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ═══════════════════ LOADING ═══════════════════ -->
+  <template x-if="loading">
+    <div style="text-align:center;padding:60px;color:var(--muted)">
+      <div style="font-size:2rem;margin-bottom:12px">⏳</div>
+      <p>Ladataan tietoja...</p>
+    </div>
+  </template>
+
+  <!-- ═══════════════════ LIIDIT ═══════════════════ -->
+  <template x-if="!loading && view==='liidit'">
+    <div>
+      <div class="stats">
+        <div class="sc"><div class="n" x-text="filtL.length"></div><div class="l">Liidit</div></div>
+        <div class="sc green"><div class="n" x-text="liidit.filter(l=>l.aktiivinen==='Kyllä').length"></div><div class="l">Aktiivisia</div></div>
+        <div class="sc amber"><div class="n" x-text="allocLiidiIds.size"></div><div class="l">Allokoituja</div></div>
+        <div class="sc green"><div class="n" style="font-size:1.1rem" x-text="eur(filtL.reduce((s,l)=>s+(+l.arvo_eur||0),0))"></div><div class="l">Arvo yhteensä</div></div>
+      </div>
+
+      <div class="tb">
+        <div class="sw">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="si" type="text" placeholder="Hae yritys, kaupunki, henkilö..." x-model="qs_l" @input="pg_l=1">
+        </div>
+        <select class="sf" x-model="qdk" @change="pg_l=1">
+          <option value="">Kaikki kategoriat</option>
+          <template x-for="d in datakorit"><option :value="d" x-text="d"></option></template>
+        </select>
+        <select class="sf" x-model="qakt" @change="pg_l=1">
+          <option value="">Kaikki</option>
+          <option value="Kyllä">Aktiiviset</option>
+          <option value="Ei">Ei-aktiiviset</option>
+        </select>
+        <select class="sf" x-model="qallo" @change="pg_l=1">
+          <option value="">Kaikki liidit</option>
+          <option value="yes">Allokoitu</option>
+          <option value="no">Ei allokoitu</option>
+        </select>
+        <button class="btn btn-p btn-sm" @click="openNewLiidi()">+ Uusi liidi</button>
+        <button class="btn btn-o btn-sm" @click="exportLiidit()">⬇ Excel</button>
+      </div>
+
+      <!-- TABLE -->
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th @click="sortL('datakori')">Kategoria<span class="sa" x-text="sl==='datakori'?(sd==='asc'?'▲':'▼'):''"></span></th>
+            <th @click="sortL('yritys')">Yritys<span class="sa" x-text="sl==='yritys'?(sd==='asc'?'▲':'▼'):''"></span></th>
+            <th @click="sortL('kaupunki')" class="hsm">Kaupunki<span class="sa" x-text="sl==='kaupunki'?(sd==='asc'?'▲':'▼'):''"></span></th>
+            <th @click="sortL('koko_m2')" class="hmd">m²<span class="sa" x-text="sl==='koko_m2'?(sd==='asc'?'▲':'▼'):''"></span></th>
+            <th @click="sortL('arvo_eur')" class="hmd">Arvo €<span class="sa" x-text="sl==='arvo_eur'?(sd==='asc'?'▲':'▼'):''"></span></th>
+            <th class="hmd">Aikataulu</th>
+            <th>Status</th>
+            <th>Kanavat</th>
+            <th></th>
+          </tr></thead>
+          <tbody>
+            <template x-for="l in pagedL" :key="l.id">
+              <tr class="cp" @click="openLiidi(l)">
+                <td><span class="badge" :class="dkClass(l.datakori)" x-text="l.datakori"></span></td>
+                <td>
+                  <div style="font-weight:700" x-text="l.yritys"></div>
+                  <div style="font-size:.74rem;color:var(--muted)" x-text="l.yhteyshenkilo"></div>
+                </td>
+                <td class="hsm" x-text="l.kaupunki"></td>
+                <td class="hmd" x-text="(+l.koko_m2||0).toLocaleString('fi-FI')"></td>
+                <td class="hmd" x-text="eur(l.arvo_eur)"></td>
+                <td class="hmd" style="font-size:.78rem" x-text="l.aikataulu"></td>
+                <td><span class="badge" :class="l.aktiivinen==='Kyllä'?'bAkt':'bEi'" x-text="l.aktiivinen==='Kyllä'?'Aktiivinen':'Ei'"></span></td>
+                <td>
+                  <span class="badge bCnt" x-show="liidiAlloCount(l.id)>0" x-text="liidiAlloCount(l.id)"></span>
+                  <span style="color:var(--muted);font-size:.8rem" x-show="liidiAlloCount(l.id)===0">—</span>
+                </td>
+                <td><button class="btn btn-o btn-sm" @click.stop="openLiidi(l)">Avaa</button></td>
+              </tr>
+            </template>
+            <template x-if="pagedL.length===0">
+              <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:28px">Ei tuloksia hakuehdoilla</td></tr>
+            </template>
+          </tbody>
+        </table>
+        <div class="pg">
+          <span x-text="'Näytetään '+ Math.min((pg_l-1)*ps+1,filtL.length) +' – '+ Math.min(pg_l*ps,filtL.length) +' / '+filtL.length"></span>
+          <div class="pgb">
+            <button class="pbb" @click="pg_l--" :disabled="pg_l===1">‹</button>
+            <template x-for="p in pgCount_l" :key="p">
+              <button class="pbb" :class="{active:p===pg_l}" @click="pg_l=p" x-show="Math.abs(p-pg_l)<=2" x-text="p"></button>
+            </template>
+            <button class="pbb" @click="pg_l++" :disabled="pg_l===pgCount_l">›</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE CARDS -->
+      <div class="cl">
+        <template x-for="l in pagedL" :key="l.id">
+          <div class="lc" @click="openLiidi(l)">
+            <div class="ct" x-text="l.yritys"></div>
+            <div class="cs" x-text="l.yhteyshenkilo+' · '+l.kaupunki"></div>
+            <div class="cm">
+              <span class="badge" :class="dkClass(l.datakori)" x-text="l.datakori"></span>
+              <span class="badge" :class="l.aktiivinen==='Kyllä'?'bAkt':'bEi'" x-text="l.aktiivinen==='Kyllä'?'Aktiivinen':'Ei'"></span>
+              <span class="badge bAlloc" x-show="liidiAlloCount(l.id)>0" x-text="liidiAlloCount(l.id)+' kanava'"></span>
+            </div>
+          </div>
+        </template>
+        <div class="pg" style="background:#fff;border-radius:var(--r);box-shadow:var(--sh)">
+          <span x-text="filtL.length+' liidiä'"></span>
+          <div class="pgb">
+            <button class="pbb" @click="pg_l--" :disabled="pg_l===1">‹</button>
+            <span style="padding:0 8px;font-size:.78rem" x-text="pg_l+'/'+pgCount_l"></span>
+            <button class="pbb" @click="pg_l++" :disabled="pg_l===pgCount_l">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════ KANAVAT ═══════════════════ -->
+  <template x-if="!loading && view==='kanavat'">
+    <div>
+      <div class="stats">
+        <div class="sc"><div class="n" x-text="filtK.length"></div><div class="l">Kanavat</div></div>
+        <template x-for="t in toimijat" :key="t">
+          <div class="sc"><div class="n" x-text="kanavat.filter(k=>k.toimija===t).length"></div><div class="l" x-text="t"></div></div>
+        </template>
+      </div>
+      <div class="tb">
+        <div class="sw">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="si" type="text" placeholder="Hae yritys, toimija, henkilö..." x-model="qs_k">
+        </div>
+        <select class="sf" x-model="qtoi">
+          <option value="">Kaikki toimijat</option>
+          <template x-for="t in toimijat"><option :value="t" x-text="t"></option></template>
+        </select>
+        <button class="btn btn-p btn-sm" @click="openNewKanava()">+ Uusi kanava</button>
+        <button class="btn btn-o btn-sm" @click="exportKanavat()">⬇ Excel</button>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>Toimija</th><th>Yritys</th><th>Yhteyshenkilö</th>
+            <th class="hsm">Kaupunki</th><th class="hmd">Puhelin</th>
+            <th>Liidit</th><th></th>
+          </tr></thead>
+          <tbody>
+            <template x-for="k in filtK" :key="k.id">
+              <tr class="cp" @click="openKanava(k)">
+                <td><span class="badge" :class="toiClass(k.toimija)" x-text="k.toimija"></span></td>
+                <td><div style="font-weight:700" x-text="k.yritys"></div><div style="font-size:.72rem;color:var(--muted)" x-text="k.y_tunnus"></div></td>
+                <td><div x-text="k.yhteyshenkilo"></div><div style="font-size:.72rem;color:var(--muted)" x-text="k.sahkoposti"></div></td>
+                <td class="hsm" x-text="k.kaupunki"></td>
+                <td class="hmd" x-text="k.puhelinnumero"></td>
+                <td>
+                  <span class="badge bCnt" x-show="kanavaAlloCount(k.id)>0" x-text="kanavaAlloCount(k.id)"></span>
+                  <span style="color:var(--muted);font-size:.8rem" x-show="kanavaAlloCount(k.id)===0">—</span>
+                </td>
+                <td><button class="btn btn-o btn-sm" @click.stop="openKanava(k)">Avaa</button></td>
+              </tr>
+            </template>
+            <template x-if="filtK.length===0">
+              <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px">Ei tuloksia</td></tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+      <!-- mobile cards kanavat -->
+      <div class="cl">
+        <template x-for="k in filtK" :key="k.id">
+          <div class="lc" @click="openKanava(k)" style="border-left-color:var(--green)">
+            <div class="ct" x-text="k.yritys"></div>
+            <div class="cs" x-text="k.yhteyshenkilo+' · '+k.kaupunki"></div>
+            <div class="cm">
+              <span class="badge" :class="toiClass(k.toimija)" x-text="k.toimija"></span>
+              <span class="badge bAlloc" x-show="kanavaAlloCount(k.id)>0" x-text="kanavaAlloCount(k.id)+' liidiä'"></span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </template>
+
+  <!-- ═══════════════════ ALLOKOINNIT ═══════════════════ -->
+  <template x-if="!loading && view==='allokoinnit'">
+    <div>
+      <div class="stats">
+        <div class="sc"><div class="n" x-text="filtA.length"></div><div class="l">Allokoinnit</div></div>
+        <div class="sc green"><div class="n" x-text="allocLiidiIds.size"></div><div class="l">Liitiä allokoitu</div></div>
+        <div class="sc amber"><div class="n" x-text="liidit.length-allocLiidiIds.size"></div><div class="l">Ilman kanavaa</div></div>
+      </div>
+      <div class="tb">
+        <div class="sw">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input class="si" type="text" placeholder="Hae liidi tai kanava..." x-model="qs_a">
+        </div>
+        <select class="sf" x-model="qak">
+          <option value="">Kaikki kanavat</option>
+          <template x-for="k in kanavat" :key="k.id">
+            <option :value="k.id" x-text="k.toimija+': '+k.yritys+' – '+k.yhteyshenkilo"></option>
+          </template>
+        </select>
+        <button class="btn btn-o btn-sm" @click="exportKaikki()">⬇ Vie kaikki Exceliin</button>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>Liidi (Yritys)</th><th>Datakori</th>
+            <th>Kanava / Toimija</th><th class="hsm">Yhteyshenkilö</th>
+            <th class="hmd">Allokoitu</th><th></th>
+          </tr></thead>
+          <tbody>
+            <template x-for="a in filtA" :key="''+a.liidi_id+'-'+a.kanava_id">
+              <tr>
+                <td>
+                  <div style="font-weight:700" x-text="getLiidi(a.liidi_id)?.yritys||'—'"></div>
+                  <div style="font-size:.74rem;color:var(--muted)" x-text="getLiidi(a.liidi_id)?.kaupunki"></div>
+                </td>
+                <td><span class="badge" :class="dkClass(getLiidi(a.liidi_id)?.datakori)" x-text="getLiidi(a.liidi_id)?.datakori"></span></td>
+                <td>
+                  <div style="font-weight:700" x-text="getKanava(a.kanava_id)?.yritys||'—'"></div>
+                  <div style="font-size:.74rem;color:var(--muted)"><span class="badge" :class="toiClass(getKanava(a.kanava_id)?.toimija)" x-text="getKanava(a.kanava_id)?.toimija"></span></div>
+                </td>
+                <td class="hsm" x-text="getKanava(a.kanava_id)?.yhteyshenkilo"></td>
+                <td class="hmd" style="font-size:.78rem" x-text="a.created_at"></td>
+                <td><button class="btn btn-r btn-sm" @click="removeAlloc(a.liidi_id,a.kanava_id)">✕ Poista</button></td>
+              </tr>
+            </template>
+            <template x-if="filtA.length===0">
+              <tr><td colspan="6"><div class="empty"><div class="ei">🔗</div><p>Ei allokoinnit</p><p style="margin-top:5px;font-size:.78rem">Avaa liidi tai kanava ja lisää allokointi</p></div></td></tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </template>
+</div>
+
+<!-- ═══════════════════ MODAL: LIIDI ═══════════════════ -->
+<div class="mo" x-show="modal==='liidi'" @click.self="modal=null" x-cloak>
+  <div class="md" @click.stop>
+    <div class="mh">
+      <div>
+        <div class="mt" x-text="selL?.yritys"></div>
+        <div class="ms"><span class="badge" :class="dkClass(selL?.datakori)" x-text="selL?.datakori"></span> <span style="margin-left:6px" x-text="selL?.kaupunki"></span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn btn-p btn-sm" @click="toggleEdit()">✏️ <span x-text="editMode?'Peruuta':'Muokkaa'"></span></button>
+        <button class="mc" @click="modal=null">✕</button>
+      </div>
+    </div>
+    <div class="mb">
+      <!-- VIEW MODE -->
+      <template x-if="!editMode">
+        <div>
+          <div class="msec">
+            <h3>Perustiedot</h3>
+            <div class="dg">
+              <div class="di"><div class="dl">Mikä case</div><div class="dv" x-text="selL?.mika_case||'—'"></div></div>
+              <div class="di"><div class="dl">Aikataulu</div><div class="dv" x-text="selL?.aikataulu||'—'"></div></div>
+              <div class="di"><div class="dl">Koko</div><div class="dv" x-text="(+selL?.koko_m2||0).toLocaleString('fi-FI')+' m²'"></div></div>
+              <div class="di"><div class="dl">Arvo</div><div class="dv" x-text="eur(selL?.arvo_eur)"></div></div>
+              <div class="di"><div class="dl">Y-tunnus</div><div class="dv" x-text="selL?.y_tunnus||'—'"></div></div>
+              <div class="di"><div class="dl">Status</div><div class="dv"><span class="badge" :class="selL?.aktiivinen==='Kyllä'?'bAkt':'bEi'" x-text="selL?.aktiivinen==='Kyllä'?'Aktiivinen':'Ei aktiivinen'"></span></div></div>
+              <div class="di full"><div class="dl">Osoite</div><div class="dv" x-text="(selL?.katuosoite||'')+', '+(selL?.postinumero||'')+' '+(selL?.kaupunki||'')"></div></div>
+            </div>
+          </div>
+          <div class="msec">
+            <h3>Yhteyshenkilö</h3>
+            <div class="dg">
+              <div class="di"><div class="dl">Nimi</div><div class="dv" x-text="selL?.yhteyshenkilo||'—'"></div></div>
+              <div class="di"><div class="dl">Puhelin</div><div class="dv"><a :href="'tel:'+selL?.puhelinnumero" style="color:var(--blue)" x-text="selL?.puhelinnumero||'—'"></a></div></div>
+              <div class="di full"><div class="dl">Sähköposti</div><div class="dv"><a :href="'mailto:'+selL?.sahkoposti" style="color:var(--blue)" x-text="selL?.sahkoposti||'—'"></a></div></div>
+            </div>
+          </div>
+          <div class="msec">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+              <h3 style="margin:0">Kanavat (<span x-text="liidiAlloFull(selL?.id).length"></span>)</h3>
+              <button class="btn btn-r btn-sm" @click="deleteLiidi(selL)" style="font-size:.72rem;padding:3px 8px">🗑 Poista liidi</button>
+            </div>
+            <template x-for="a in liidiAlloFull(selL?.id)" :key="a.kanava_id">
+              <div class="ai">
+                <div class="ai-info">
+                  <div class="at" x-text="getKanava(a.kanava_id)?.yritys+' – '+getKanava(a.kanava_id)?.yhteyshenkilo"></div>
+                  <div class="as"><span class="badge" :class="toiClass(getKanava(a.kanava_id)?.toimija)" x-text="getKanava(a.kanava_id)?.toimija"></span> <span x-text="getKanava(a.kanava_id)?.kaupunki"></span></div>
+                </div>
+                <button class="btn btn-r" @click="removeAlloc(selL.id,a.kanava_id)">✕</button>
+              </div>
+            </template>
+            <template x-if="liidiAlloFull(selL?.id).length===0">
+              <div class="empty" style="padding:14px"><p>Ei allokoitu kanavaan</p></div>
+            </template>
+            <div class="af">
+              <label>+ Lisää kanava</label>
+              <select x-model="newAlloKid">
+                <option value="">Valitse kanava...</option>
+                <template x-for="k in availKanavat" :key="k.id">
+                  <option :value="k.id" x-text="k.toimija+': '+k.yritys+' – '+k.yhteyshenkilo+' ('+k.kaupunki+')'"></option>
+                </template>
+              </select>
+              <button class="btn btn-g" style="width:100%" @click="addAlloFromLiidi()" :disabled="!newAlloKid">Allokoidu valittuun kanavaan</button>
+            </div>
+          </div>
+        </div>
+      </template>
+      <!-- EDIT MODE -->
+      <template x-if="editMode">
+        <div>
+          <div class="msec">
+            <h3>Muokkaa tietoja</h3>
+            <div class="dg">
+              <div class="di full"><div class="dl">Datakori</div>
+                <select x-model="editData.datakori">
+                  <template x-for="d in datakorit"><option :value="d" x-text="d"></option></template>
+                </select>
+              </div>
+              <div class="di full"><div class="dl">Yritys</div><input x-model="editData.yritys"></div>
+              <div class="di"><div class="dl">Y-tunnus</div><input x-model="editData.y_tunnus"></div>
+              <div class="di"><div class="dl">Kaupunki</div><input x-model="editData.kaupunki"></div>
+              <div class="di"><div class="dl">Mikä case</div><input x-model="editData.mika_case"></div>
+              <div class="di"><div class="dl">Aikataulu</div><input x-model="editData.aikataulu"></div>
+              <div class="di"><div class="dl">Koko m²</div><input type="number" x-model="editData.koko_m2"></div>
+              <div class="di"><div class="dl">Arvo €</div><input type="number" x-model="editData.arvo_eur"></div>
+              <div class="di full"><div class="dl">Yhteyshenkilö</div><input x-model="editData.yhteyshenkilo"></div>
+              <div class="di"><div class="dl">Sähköposti</div><input type="email" x-model="editData.sahkoposti"></div>
+              <div class="di"><div class="dl">Puhelin</div><input x-model="editData.puhelinnumero"></div>
+              <div class="di full"><div class="dl">Katuosoite</div><input x-model="editData.katuosoite"></div>
+              <div class="di"><div class="dl">Postinumero</div><input x-model="editData.postinumero"></div>
+              <div class="di"><div class="dl">Aktiivinen</div>
+                <select x-model="editData.aktiivinen"><option value="Kyllä">Kyllä</option><option value="Ei">Ei</option></select>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-g" style="flex:1" @click="saveLiidi()">💾 Tallenna</button>
+              <button class="btn btn-o" @click="editMode=false">Peruuta</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL: KANAVA ═══════════════════ -->
+<div class="mo" x-show="modal==='kanava'" @click.self="modal=null" x-cloak>
+  <div class="md" @click.stop>
+    <div class="mh">
+      <div>
+        <div class="mt" x-text="selK?.yritys+' – '+selK?.yhteyshenkilo"></div>
+        <div class="ms"><span class="badge" :class="toiClass(selK?.toimija)" x-text="selK?.toimija"></span> <span style="margin-left:6px" x-text="selK?.kaupunki"></span></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn btn-p btn-sm" @click="toggleEditK()">✏️ <span x-text="editModeK?'Peruuta':'Muokkaa'"></span></button>
+        <button class="mc" @click="modal=null">✕</button>
+      </div>
+    </div>
+    <div class="mb">
+      <template x-if="!editModeK">
+        <div>
+          <div class="msec">
+            <h3>Perustiedot</h3>
+            <div class="dg">
+              <div class="di"><div class="dl">Toimija</div><div class="dv" x-text="selK?.toimija"></div></div>
+              <div class="di"><div class="dl">Y-tunnus</div><div class="dv" x-text="selK?.y_tunnus||'—'"></div></div>
+              <div class="di"><div class="dl">Puhelin</div><div class="dv"><a :href="'tel:'+selK?.puhelinnumero" style="color:var(--blue)" x-text="selK?.puhelinnumero||'—'"></a></div></div>
+              <div class="di"><div class="dl">Kaupunki</div><div class="dv" x-text="selK?.kaupunki"></div></div>
+              <div class="di full"><div class="dl">Sähköposti</div><div class="dv"><a :href="'mailto:'+selK?.sahkoposti" style="color:var(--blue)" x-text="selK?.sahkoposti||'—'"></a></div></div>
+              <div class="di full"><div class="dl">Osoite</div><div class="dv" x-text="(selK?.katuosoite||'')+', '+(selK?.postinumero||'')+' '+(selK?.kaupunki||'')"></div></div>
+            </div>
+          </div>
+          <div class="msec">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+              <h3 style="margin:0">Allokoidut liidit (<span x-text="kanavaAlloFull(selK?.id).length"></span>)</h3>
+              <button class="btn btn-r btn-sm" @click="deleteKanava(selK)" style="font-size:.72rem;padding:3px 8px">🗑 Poista kanava</button>
+            </div>
+            <template x-for="liidi in kanavaAlloFull(selK?.id)" :key="liidi.id">
+              <div class="ai">
+                <div class="ai-info">
+                  <div class="at" x-text="liidi.yritys"></div>
+                  <div class="as"><span class="badge" :class="dkClass(liidi.datakori)" x-text="liidi.datakori"></span> <span x-text="liidi.kaupunki+' · '+eur(liidi.arvo_eur)"></span></div>
+                </div>
+                <button class="btn btn-r" @click="removeAlloc(liidi.id,selK.id)">✕</button>
+              </div>
+            </template>
+            <template x-if="kanavaAlloFull(selK?.id).length===0">
+              <div class="empty" style="padding:14px"><p>Ei allokoituja liidejä</p></div>
+            </template>
+            <div class="af">
+              <label>+ Lisää liidi</label>
+              <select x-model="newAlloLid">
+                <option value="">Valitse liidi...</option>
+                <template x-for="l in availLiidit" :key="l.id">
+                  <option :value="l.id" x-text="l.datakori+': '+l.yritys+' ('+l.kaupunki+', '+(+l.koko_m2||0)+' m²)'"></option>
+                </template>
+              </select>
+              <button class="btn btn-g" style="width:100%" @click="addAlloFromKanava()" :disabled="!newAlloLid">Allokoidu valittu liidi</button>
+            </div>
+          </div>
+        </div>
+      </template>
+      <template x-if="editModeK">
+        <div>
+          <div class="msec">
+            <h3>Muokkaa tietoja</h3>
+            <div class="dg">
+              <div class="di full"><div class="dl">Toimija</div>
+                <select x-model="editDataK.toimija">
+                  <template x-for="t in toimijat"><option :value="t" x-text="t"></option></template>
+                </select>
+              </div>
+              <div class="di full"><div class="dl">Yritys</div><input x-model="editDataK.yritys"></div>
+              <div class="di"><div class="dl">Y-tunnus</div><input x-model="editDataK.y_tunnus"></div>
+              <div class="di"><div class="dl">Kaupunki</div><input x-model="editDataK.kaupunki"></div>
+              <div class="di full"><div class="dl">Yhteyshenkilö</div><input x-model="editDataK.yhteyshenkilo"></div>
+              <div class="di"><div class="dl">Sähköposti</div><input type="email" x-model="editDataK.sahkoposti"></div>
+              <div class="di"><div class="dl">Puhelin</div><input x-model="editDataK.puhelinnumero"></div>
+              <div class="di full"><div class="dl">Katuosoite</div><input x-model="editDataK.katuosoite"></div>
+              <div class="di"><div class="dl">Postinumero</div><input x-model="editDataK.postinumero"></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-g" style="flex:1" @click="saveKanava()">💾 Tallenna</button>
+              <button class="btn btn-o" @click="editModeK=false">Peruuta</button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL: NEW LIIDI ═══════════════════ -->
+<div class="mo" x-show="modal==='newLiidi'" @click.self="modal=null" x-cloak>
+  <div class="md" @click.stop>
+    <div class="mh"><div class="mt">Uusi liidi</div><button class="mc" @click="modal=null">✕</button></div>
+    <div class="mb">
+      <div class="dg">
+        <div class="di full"><div class="dl">Datakori *</div>
+          <select x-model="newL.datakori">
+            <option value="">Valitse...</option>
+            <template x-for="d in datakorit"><option :value="d" x-text="d"></option></template>
+          </select>
+        </div>
+        <div class="di full"><div class="dl">Yritys *</div><input x-model="newL.yritys" placeholder="Yrityksen nimi"></div>
+        <div class="di"><div class="dl">Y-tunnus</div><input x-model="newL.y_tunnus"></div>
+        <div class="di"><div class="dl">Kaupunki</div><input x-model="newL.kaupunki"></div>
+        <div class="di"><div class="dl">Mikä case</div><input x-model="newL.mika_case"></div>
+        <div class="di"><div class="dl">Aikataulu</div><input x-model="newL.aikataulu" placeholder="esim. 2026 maaliskuu"></div>
+        <div class="di"><div class="dl">Koko m²</div><input type="number" x-model="newL.koko_m2"></div>
+        <div class="di"><div class="dl">Arvo €</div><input type="number" x-model="newL.arvo_eur"></div>
+        <div class="di full"><div class="dl">Yhteyshenkilö</div><input x-model="newL.yhteyshenkilo"></div>
+        <div class="di"><div class="dl">Sähköposti</div><input type="email" x-model="newL.sahkoposti"></div>
+        <div class="di"><div class="dl">Puhelin</div><input x-model="newL.puhelinnumero"></div>
+        <div class="di full"><div class="dl">Katuosoite</div><input x-model="newL.katuosoite"></div>
+        <div class="di"><div class="dl">Postinumero</div><input x-model="newL.postinumero"></div>
+        <div class="di"><div class="dl">Aktiivinen</div>
+          <select x-model="newL.aktiivinen"><option value="Kyllä">Kyllä</option><option value="Ei">Ei</option></select>
+        </div>
+      </div>
+      <button class="btn btn-g" style="width:100%;margin-top:14px" @click="createLiidi()">💾 Tallenna liidi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL: NEW KANAVA ═══════════════════ -->
+<div class="mo" x-show="modal==='newKanava'" @click.self="modal=null" x-cloak>
+  <div class="md" @click.stop>
+    <div class="mh"><div class="mt">Uusi kanava</div><button class="mc" @click="modal=null">✕</button></div>
+    <div class="mb">
+      <div class="dg">
+        <div class="di full"><div class="dl">Toimija *</div>
+          <select x-model="newK.toimija">
+            <option value="">Valitse...</option>
+            <template x-for="t in toimijat"><option :value="t" x-text="t"></option></template>
+            <option value="Muu">Muu</option>
+          </select>
+        </div>
+        <div class="di full"><div class="dl">Yritys *</div><input x-model="newK.yritys" placeholder="Yrityksen nimi"></div>
+        <div class="di"><div class="dl">Y-tunnus</div><input x-model="newK.y_tunnus"></div>
+        <div class="di"><div class="dl">Kaupunki</div><input x-model="newK.kaupunki"></div>
+        <div class="di full"><div class="dl">Yhteyshenkilö</div><input x-model="newK.yhteyshenkilo"></div>
+        <div class="di"><div class="dl">Sähköposti</div><input type="email" x-model="newK.sahkoposti"></div>
+        <div class="di"><div class="dl">Puhelin</div><input x-model="newK.puhelinnumero"></div>
+        <div class="di full"><div class="dl">Katuosoite</div><input x-model="newK.katuosoite"></div>
+        <div class="di"><div class="dl">Postinumero</div><input x-model="newK.postinumero"></div>
+      </div>
+      <button class="btn btn-g" style="width:100%;margin-top:14px" @click="createKanava()">💾 Tallenna kanava</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODAL: IMPORT ═══════════════════ -->
+<div class="mo" x-show="modal==='importPanel'" @click.self="modal=null" x-cloak>
+  <div class="md" @click.stop style="max-width:500px">
+    <div class="mh"><div class="mt">📥 Excel Import</div><button class="mc" @click="modal=null">✕</button></div>
+    <div class="mb">
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">Tuo liidejä tai kanavia Excel-tiedostosta. Tiedoston tulee olla samassa muodossa kuin alkuperäiset tietomallit.</p>
+
+      <div class="msec">
+        <h3>Tuo liidit</h3>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:6px">Tiedosto (.xlsx)</label>
+          <input type="file" accept=".xlsx" id="imp-liidit" style="font-size:.82rem">
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:5px">Tuontitapa</label>
+          <select class="sf" style="width:100%" x-model="importMode_l">
+            <option value="append">Lisää olemassaoleviin (append)</option>
+            <option value="replace">Korvaa kaikki (replace)</option>
+          </select>
+        </div>
+        <button class="btn btn-p" @click="doImportLiidit()" style="width:100%">⬆ Tuo liidit</button>
+      </div>
+
+      <div class="msec">
+        <h3>Tuo kanavat</h3>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:6px">Tiedosto (.xlsx)</label>
+          <input type="file" accept=".xlsx" id="imp-kanavat" style="font-size:.82rem">
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:5px">Tuontitapa</label>
+          <select class="sf" style="width:100%" x-model="importMode_k">
+            <option value="append">Lisää olemassaoleviin (append)</option>
+            <option value="replace">Korvaa kaikki (replace)</option>
+          </select>
+        </div>
+        <button class="btn btn-p" @click="doImportKanavat()" style="width:100%">⬆ Tuo kanavat</button>
+      </div>
+
+      <div style="background:#f0fdf4;border-radius:8px;padding:12px;font-size:.8rem;color:var(--green)">
+        <strong>Vinkki:</strong> Excel-tiedoston sarakeotsikoiden tulee täsmätä alkuperäisiin tietomalleihin (Datakori, Yritys, Y-tunnus jne.)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" x-show="toast" x-text="toast" x-cloak style="display:none"></div>
+
+<script>
+const API = '';  // sama origin kuin palvelin
+
+function app() {
+  return {
+    loading: true,
+    view: 'liidit',
+    modal: null,
+    toast: '',
+
+    liidit: [], kanavat: [], allokoinnit: [],
+
+    // Search/filter liidit
+    qs_l: '', qdk: '', qakt: '', qallo: '',
+    sl: 'datakori', sd: 'asc',
+    pg_l: 1, ps: 20,
+
+    // Search/filter kanavat
+    qs_k: '', qtoi: '',
+
+    // Search/filter allokoinnit
+    qs_a: '', qak: '',
+
+    // Selection
+    selL: null, selK: null,
+    editMode: false, editModeK: false,
+    editData: {}, editDataK: {},
+
+    // New items
+    newL: {}, newK: {},
+    newAlloKid: '', newAlloLid: '',
+
+    // Import
+    importMode_l: 'append', importMode_k: 'append',
+
+    async init() {
+      await Promise.all([this.loadLiidit(), this.loadKanavat(), this.loadAllokoinnit()]);
+      this.loading = false;
+    },
+
+    async api(method, path, body) {
+      const opts = { method, headers: {'Content-Type':'application/json'} };
+      if (body !== undefined) opts.body = JSON.stringify(body);
+      const r = await fetch(API + path, opts);
+      if (!r.ok) { const e = await r.json().catch(()=>({error:r.statusText})); throw new Error(e.error||r.statusText); }
+      return r.json().catch(()=>null);
+    },
+
+    async loadLiidit()     { this.liidit     = await this.api('GET','/api/liidit'); },
+    async loadKanavat()    { this.kanavat    = await this.api('GET','/api/kanavat'); },
+    async loadAllokoinnit(){ this.allokoinnit = await this.api('GET','/api/allokoinnit'); },
+
+    showToast(msg) {
+      this.toast = msg;
+      setTimeout(() => this.toast = '', 2800);
+    },
+
+    // ── computed helpers ────────────────────────────────────
+
+    get datakorit() { return [...new Set(this.liidit.map(l=>l.datakori).filter(Boolean))].sort(); },
+    get toimijat()  { return [...new Set(this.kanavat.map(k=>k.toimija).filter(Boolean))].sort(); },
+
+    get allocLiidiIds() { return new Set(this.allokoinnit.map(a=>a.liidi_id)); },
+
+    get filtL() {
+      let list = this.liidit;
+      const q = this.qs_l.toLowerCase();
+      if (q) list = list.filter(l =>
+        ['yritys','kaupunki','yhteyshenkilo','datakori','mika_case'].some(f=>(l[f]||'').toLowerCase().includes(q)));
+      if (this.qdk)   list = list.filter(l => l.datakori === this.qdk);
+      if (this.qakt)  list = list.filter(l => l.aktiivinen === this.qakt);
+      if (this.qallo==='yes') list = list.filter(l => this.allocLiidiIds.has(l.id));
+      if (this.qallo==='no')  list = list.filter(l => !this.allocLiidiIds.has(l.id));
+      const dir = this.sd==='asc'?1:-1, key=this.sl;
+      return [...list].sort((a,b)=>{
+        const av=a[key]??'', bv=b[key]??'';
+        return typeof av==='number' ? (av-bv)*dir : String(av).localeCompare(String(bv),'fi')*dir;
+      });
+    },
+    get pgCount_l() { return Math.max(1, Math.ceil(this.filtL.length/this.ps)); },
+    get pagedL()    { return this.filtL.slice((this.pg_l-1)*this.ps, this.pg_l*this.ps); },
+
+    sortL(key) {
+      this.sd = this.sl===key ? (this.sd==='asc'?'desc':'asc') : 'asc';
+      this.sl = key; this.pg_l = 1;
+    },
+
+    get filtK() {
+      let list = this.kanavat;
+      const q = this.qs_k.toLowerCase();
+      if (q) list = list.filter(k => ['yritys','kaupunki','yhteyshenkilo','toimija'].some(f=>(k[f]||'').toLowerCase().includes(q)));
+      if (this.qtoi) list = list.filter(k => k.toimija===this.qtoi);
+      return list;
+    },
+
+    get filtA() {
+      let list = this.allokoinnit;
+      const q = this.qs_a.toLowerCase();
+      if (q) list = list.filter(a => {
+        const l=this.getLiidi(a.liidi_id), k=this.getKanava(a.kanava_id);
+        return (l?.yritys||'').toLowerCase().includes(q) || (k?.yritys||'').toLowerCase().includes(q) || (k?.yhteyshenkilo||'').toLowerCase().includes(q);
+      });
+      if (this.qak) list = list.filter(a => a.kanava_id == this.qak);
+      return list;
+    },
+
+    getLiidi(id)  { return this.liidit.find(l=>l.id==id); },
+    getKanava(id) { return this.kanavat.find(k=>k.id==id); },
+
+    liidiAlloCount(id) { return this.allokoinnit.filter(a=>a.liidi_id==id).length; },
+    kanavaAlloCount(id){ return this.allokoinnit.filter(a=>a.kanava_id==id).length; },
+    liidiAlloFull(id)  { return this.allokoinnit.filter(a=>a.liidi_id==id); },
+    kanavaAlloFull(id) {
+      return this.allokoinnit.filter(a=>a.kanava_id==id)
+             .map(a=>this.getLiidi(a.liidi_id)).filter(Boolean);
+    },
+
+    get availKanavat() {
+      if (!this.selL) return this.kanavat;
+      const used = new Set(this.liidiAlloFull(this.selL.id).map(a=>a.kanava_id));
+      return this.kanavat.filter(k=>!used.has(k.id));
+    },
+    get availLiidit() {
+      if (!this.selK) return this.liidit;
+      const used = new Set(this.allokoinnit.filter(a=>a.kanava_id==this.selK.id).map(a=>a.liidi_id));
+      return this.liidit.filter(l=>!used.has(l.id));
+    },
+
+    eur(v) {
+      if (!v) return '—';
+      return new Intl.NumberFormat('fi-FI',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(+v);
+    },
+
+    dkClass(d='') {
+      if (d.includes('Vuokraliidi'))  return 'bVuokraliidi';
+      if (d.includes('Vuokrattava')) return 'bVuokrattava';
+      if (d.includes('Myytävä'))     return 'bMyytava';
+      if (d.includes('Osto'))        return 'bOsto';
+      if (d.includes('Kehitys'))     return 'bKehitys';
+      return 'bVuokraliidi';
+    },
+    toiClass(t='') {
+      if (t==='Välittäjä')          return 'bValittaja';
+      if (t==='Kiinteistökehittäjä')return 'bKehittaja';
+      if (t==='Rakennusliike')      return 'bRakennus';
+      if (t==='Sijoittaja')         return 'bSijoittaja';
+      return 'bValittaja';
+    },
+
+    // ── LIIDI CRUD ─────────────────────────────────────────
+
+    openLiidi(l) {
+      this.selL = l; this.editMode = false; this.newAlloKid = '';
+      this.modal = 'liidi';
+    },
+    toggleEdit() {
+      this.editMode = !this.editMode;
+      if (this.editMode) this.editData = {...this.selL};
+    },
+    async saveLiidi() {
+      try {
+        const updated = await this.api('PUT', `/api/liidit/${this.selL.id}`, this.editData);
+        const idx = this.liidit.findIndex(l=>l.id===this.selL.id);
+        if (idx>=0) this.liidit[idx] = updated;
+        this.selL = updated; this.editMode = false;
+        this.showToast('✅ Liidi tallennettu');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+    openNewLiidi() {
+      this.newL = {datakori:'',yritys:'',y_tunnus:'',kaupunki:'',mika_case:'',
+                   aikataulu:'',koko_m2:'',arvo_eur:'',yhteyshenkilo:'',sahkoposti:'',
+                   puhelinnumero:'',katuosoite:'',postinumero:'',aktiivinen:'Kyllä'};
+      this.modal = 'newLiidi';
+    },
+    async createLiidi() {
+      if (!this.newL.yritys||!this.newL.datakori){alert('Yritys ja datakori ovat pakollisia');return;}
+      try {
+        const created = await this.api('POST','/api/liidit', this.newL);
+        this.liidit.push(created);
+        this.modal = null;
+        this.showToast('✅ Uusi liidi lisätty');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+    async deleteLiidi(l) {
+      if (!confirm(`Poistetaanko liidi "${l.yritys}"? Myös allokoinnit poistetaan.`)) return;
+      try {
+        await this.api('DELETE',`/api/liidit/${l.id}`);
+        this.liidit = this.liidit.filter(x=>x.id!==l.id);
+        this.allokoinnit = this.allokoinnit.filter(a=>a.liidi_id!==l.id);
+        this.modal = null;
+        this.showToast('🗑 Liidi poistettu');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+
+    // ── KANAVA CRUD ────────────────────────────────────────
+
+    openKanava(k) {
+      this.selK = k; this.editModeK = false; this.newAlloLid = '';
+      this.modal = 'kanava';
+    },
+    toggleEditK() {
+      this.editModeK = !this.editModeK;
+      if (this.editModeK) this.editDataK = {...this.selK};
+    },
+    async saveKanava() {
+      try {
+        const updated = await this.api('PUT',`/api/kanavat/${this.selK.id}`, this.editDataK);
+        const idx = this.kanavat.findIndex(k=>k.id===this.selK.id);
+        if (idx>=0) this.kanavat[idx] = updated;
+        this.selK = updated; this.editModeK = false;
+        this.showToast('✅ Kanava tallennettu');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+    openNewKanava() {
+      this.newK = {toimija:'',yritys:'',y_tunnus:'',kaupunki:'',yhteyshenkilo:'',
+                   sahkoposti:'',puhelinnumero:'',katuosoite:'',postinumero:''};
+      this.modal = 'newKanava';
+    },
+    async createKanava() {
+      if (!this.newK.yritys||!this.newK.toimija){alert('Yritys ja toimija ovat pakollisia');return;}
+      try {
+        const created = await this.api('POST','/api/kanavat', this.newK);
+        this.kanavat.push(created);
+        this.modal = null;
+        this.showToast('✅ Uusi kanava lisätty');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+    async deleteKanava(k) {
+      if (!confirm(`Poistetaanko kanava "${k.yritys} – ${k.yhteyshenkilo}"? Myös allokoinnit poistetaan.`)) return;
+      try {
+        await this.api('DELETE',`/api/kanavat/${k.id}`);
+        this.kanavat = this.kanavat.filter(x=>x.id!==k.id);
+        this.allokoinnit = this.allokoinnit.filter(a=>a.kanava_id!==k.id);
+        this.modal = null;
+        this.showToast('🗑 Kanava poistettu');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+
+    // ── ALLOKOINNIT ────────────────────────────────────────
+
+    async addAlloFromLiidi() {
+      if (!this.selL||!this.newAlloKid) return;
+      try {
+        await this.api('POST','/api/allokoinnit',{liidi_id:this.selL.id,kanava_id:+this.newAlloKid});
+        await this.loadAllokoinnit();
+        this.newAlloKid = '';
+        this.showToast('✅ Allokointi lisätty');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+    async addAlloFromKanava() {
+      if (!this.selK||!this.newAlloLid) return;
+      try {
+        await this.api('POST','/api/allokoinnit',{liidi_id:+this.newAlloLid,kanava_id:this.selK.id});
+        await this.loadAllokoinnit();
+        this.newAlloLid = '';
+        this.showToast('✅ Allokointi lisätty');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+    async removeAlloc(liidi_id, kanava_id) {
+      try {
+        await this.api('DELETE',`/api/allokoinnit/${liidi_id}/${kanava_id}`);
+        this.allokoinnit = this.allokoinnit.filter(a=>!(a.liidi_id==liidi_id&&a.kanava_id==kanava_id));
+        this.showToast('🗑 Allokointi poistettu');
+      } catch(e) { alert('Virhe: '+e.message); }
+    },
+
+    // ── IMPORT ─────────────────────────────────────────────
+
+    async doImportLiidit() {
+      const inp = document.getElementById('imp-liidit');
+      if (!inp.files.length) { alert('Valitse ensin tiedosto'); return; }
+      const file = inp.files[0];
+      const b64  = await this._toB64(file);
+      try {
+        const res = await this.api('POST','/api/import/liidit',{file:b64, mode:this.importMode_l});
+        await this.loadLiidit();
+        this.modal = null;
+        this.showToast(`✅ Tuotu ${res.imported} liidiä`);
+      } catch(e) { alert('Import-virhe: '+e.message); }
+    },
+    async doImportKanavat() {
+      const inp = document.getElementById('imp-kanavat');
+      if (!inp.files.length) { alert('Valitse ensin tiedosto'); return; }
+      const file = inp.files[0];
+      const b64  = await this._toB64(file);
+      try {
+        const res = await this.api('POST','/api/import/kanavat',{file:b64, mode:this.importMode_k});
+        await this.loadKanavat();
+        this.modal = null;
+        this.showToast(`✅ Tuotu ${res.imported} kanavaa`);
+      } catch(e) { alert('Import-virhe: '+e.message); }
+    },
+    _toB64(file) {
+      return new Promise((res,rej)=>{
+        const r = new FileReader();
+        r.onload = e => res(e.target.result.split(',')[1]);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    },
+
+    // ── EXPORT ─────────────────────────────────────────────
+
+    exportLiidit()  { window.location.href = API+'/api/export/liidit'; },
+    exportKanavat() { window.location.href = API+'/api/export/kanavat'; },
+    exportKaikki()  { window.location.href = API+'/api/export/kaikki'; },
+  };
+}
+</script>
+</body>
+</html>
